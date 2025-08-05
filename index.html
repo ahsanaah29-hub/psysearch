@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PySearch - Your Python Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a0505 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .main-content {
+            flex: 2;
+            padding: 2rem;
+            position: relative;
+        }
+
+        .sidebar {
+            flex: 0.8;
+            background: rgba(139, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border-left: 2px solid #8b0000;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .logo {
+            font-size: 3.5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff1744, #8b0000);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 30px rgba(255, 23, 68, 0.3);
+        }
+
+        .tagline {
+            font-size: 1.2rem;
+            color: #cccccc;
+            font-weight: 300;
+        }
+
+        .search-container {
+            max-width: 800px;
+            margin: 0 auto 3rem;
+            position: relative;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 1.5rem 2rem;
+            font-size: 1.1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid transparent;
+            border-radius: 50px;
+            color: #ffffff;
+            outline: none;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .search-box:focus {
+            border-color: #ff1744;
+            box-shadow: 0 0 20px rgba(255, 23, 68, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .search-box::placeholder {
+            color: #888888;
+        }
+
+        .search-button {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(45deg, #ff1744, #8b0000);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .search-button:hover {
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 23, 68, 0.4);
+        }
+
+        .answer-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            padding: 2rem;
+            border: 1px solid rgba(139, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            min-height: 200px;
+            display: none;
+        }
+
+        .answer-container.show {
+            display: block;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .answer-title {
+            color: #ff1744;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .answer-text {
+            line-height: 1.6;
+            color: #e0e0e0;
+        }
+
+        .sidebar-title {
+            color: #ff1744;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .recent-question {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-left: 3px solid #8b0000;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .recent-question:hover {
+            background: rgba(255, 23, 68, 0.1);
+            transform: translateX(5px);
+        }
+
+        .question-text {
+            font-size: 0.9rem;
+            color: #cccccc;
+            margin-bottom: 0.5rem;
+        }
+
+        .question-time {
+            font-size: 0.7rem;
+            color: #888888;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #ff1744;
+            font-size: 1.1rem;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 2px solid rgba(255, 23, 68, 0.3);
+            border-top: 2px solid #ff1744;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .floating-shapes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .shape {
+            position: absolute;
+            background: linear-gradient(45deg, rgba(255, 23, 68, 0.1), rgba(139, 0, 0, 0.1));
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .shape:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            top: 20%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .shape:nth-child(2) {
+            width: 120px;
+            height: 120px;
+            top: 60%;
+            right: 10%;
+            animation-delay: 2s;
+        }
+
+        .shape:nth-child(3) {
+            width: 60px;
+            height: 60px;
+            top: 80%;
+            left: 30%;
+            animation-delay: 4s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                flex: none;
+                height: 300px;
+                border-left: none;
+                border-top: 2px solid #8b0000;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+            
+            .logo {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-shapes">
+        <div class="shape"></div>
+        <div class="shape"></div>
+        <div class="shape"></div>
+    </div>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="header">
+                <h1 class="logo">PySearch</h1>
+                <p class="tagline">Your intelligent Python assistant</p>
+            </div>
+
+            <div class="search-container">
+                <input type="text" class="search-box" placeholder="Ask me anything about Python..." id="searchInput">
+                <button class="search-button" onclick="searchPython()">Search</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Searching for answers...</p>
+            </div>
+
+            <div class="answer-container" id="answerContainer">
+                <h3 class="answer-title" id="answerTitle"></h3>
+                <div class="answer-text" id="answerText"></div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <h3 class="sidebar-title">Recent Questions</h3>
+            <div id="recentQuestions">
+                <div class="recent-question" onclick="loadQuestion('How to create a list in Python?')">
+                    <div class="question-text">How to create a list in Python?</div>
+                    <div class="question-time">2 minutes ago</div>
+                </div>
+                <div class="recent-question" onclick="loadQuestion('What is a dictionary in Python?')">
+                    <div class="question-text">What is a dictionary in Python?</div>
+                    <div class="question-time">5 minutes ago</div>
+                </div>
+                <div class="recent-question" onclick="loadQuestion('How to use for loops?')">
+                    <div class="question-text">How to use for loops?</div>
+                    <div class="question-time">8 minutes ago</div>
+                </div>
+                <div class="recent-question" onclick="loadQuestion('What are Python functions?')">
+                    <div class="question-text">What are Python functions?</div>
+                    <div class="question-time">12 minutes ago</div>
+                </div>
+                <div class="recent-question" onclick="loadQuestion('How to handle exceptions?')">
+                    <div class="question-text">How to handle exceptions?</div>
+                    <div class="question-time">15 minutes ago</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pythonAnswers = {
+            "list": {
+                title: "Creating Lists in Python",
+                content: "Lists in Python are created using square brackets []. You can create an empty list with [] or initialize it with values like [1, 2, 3]. Lists are mutable, ordered collections that can store different data types. Example: my_list = ['apple', 'banana', 'cherry'] or numbers = [1, 2, 3, 4, 5]."
+            },
+            "dictionary": {
+                title: "Python Dictionaries",
+                content: "Dictionaries in Python are created using curly braces {} and store key-value pairs. They are mutable and unordered (before Python 3.7) or ordered (Python 3.7+). Example: my_dict = {'name': 'John', 'age': 30, 'city': 'New York'}. Access values using keys: my_dict['name']."
+            },
+            "for loop": {
+                title: "For Loops in Python",
+                content: "For loops in Python iterate over sequences (lists, tuples, strings, etc.). Syntax: for item in sequence: # code block. Example: for i in range(5): print(i) or for fruit in ['apple', 'banana']: print(fruit). You can also use enumerate() for index-value pairs."
+            },
+            "function": {
+                title: "Python Functions",
+                content: "Functions in Python are defined using the 'def' keyword. They help organize code into reusable blocks. Syntax: def function_name(parameters): # code block return value. Example: def greet(name): return f'Hello, {name}!'. Call functions with: greet('Alice')."
+            },
+            "exception": {
+                title: "Exception Handling in Python",
+                content: "Exceptions in Python are handled using try-except blocks. This prevents crashes when errors occur. Syntax: try: # risky code except ExceptionType: # handle error. Example: try: result = 10/0 except ZeroDivisionError: print('Cannot divide by zero!'). You can also use finally for cleanup code."
+            },
+            "variable": {
+                title: "Python Variables",
+                content: "Variables in Python store data values. No declaration needed - just assign: name = 'John', age = 25. Python is dynamically typed, so variables can change type. Variable names must start with letter/underscore, contain only letters, numbers, underscores, and are case-sensitive."
+            },
+            "string": {
+                title: "Python Strings",
+                content: "Strings in Python are sequences of characters enclosed in quotes. Use single ('') or double (\"\") quotes. Strings are immutable. Common operations: concatenation (+), repetition (*), slicing [start:end], and methods like .upper(), .lower(), .split(), .join()."
+            }
+        };
+
+        let recentQuestions = [];
+
+        function searchPython() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) return;
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('answerContainer').classList.remove('show');
+
+            // Add to recent questions
+            addRecentQuestion(query);
+
+            // Simulate search delay
+            setTimeout(() => {
+                const answer = findAnswer(query);
+                displayAnswer(answer.title, answer.content);
+                
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('answerContainer').classList.add('show');
+            }, 1500);
+        }
+
+        function findAnswer(query) {
+            const lowerQuery = query.toLowerCase();
+            
+            // Check for keywords in the query
+            for (const [keyword, answer] of Object.entries(pythonAnswers)) {
+                if (lowerQuery.includes(keyword)) {
+                    return answer;
+                }
+            }
+            
+            // Default answer for Python-related queries
+            return {
+                title: "Python Information",
+                content: `Great question about "${query}"! Python is a versatile programming language known for its simplicity and readability. It's widely used in web development, data science, artificial intelligence, automation, and more. Python's philosophy emphasizes code readability and simplicity, making it an excellent choice for beginners and experts alike.`
+            };
+        }
+
+        function displayAnswer(title, content) {
+            document.getElementById('answerTitle').textContent = title;
+            document.getElementById('answerText').textContent = content;
+        }
+
+        function addRecentQuestion(question) {
+            const now = new Date();
+            const timeStr = 'Just now';
+            
+            recentQuestions.unshift({
+                text: question,
+                time: timeStr
+            });
+            
+            // Keep only last 5 questions
+            if (recentQuestions.length > 5) {
+                recentQuestions.pop();
+            }
+            
+            updateRecentQuestions();
+        }
+
+        function updateRecentQuestions() {
+            const container = document.getElementById('recentQuestions');
+            container.innerHTML = '';
+            
+            recentQuestions.forEach(q => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'recent-question';
+                questionDiv.onclick = () => loadQuestion(q.text);
+                questionDiv.innerHTML = `
+                    <div class="question-text">${q.text}</div>
+                    <div class="question-time">${q.time}</div>
+                `;
+                container.appendChild(questionDiv);
+            });
+        }
+
+        function loadQuestion(question) {
+            document.getElementById('searchInput').value = question;
+            searchPython();
+        }
+
+        // Allow Enter key to search
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchPython();
+            }
+        });
+
+        // Initialize with some default recent questions
+        const defaultQuestions = [
+            'How to create a list in Python?',
+            'What is a dictionary in Python?',
+            'How to use for loops?',
+            'What are Python functions?',
+            'How to handle exceptions?'
+        ];
+
+        defaultQuestions.forEach((q, index) => {
+            recentQuestions.push({
+                text: q,
+                time: `${(index + 1) * 3} minutes ago`
+            });
+        });
+    </script>
+</body>
+</html>
